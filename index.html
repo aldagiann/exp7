@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pirámides girando y fusionando</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: black; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
+  <script>
+    // Escena, cámara, renderer
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// Crear 3 pirámides (tetraedros)
+const pyramids = [];
+const velocities = []; // Velocidad para cada pirámide
+
+for (let i = 0; i < 3; i++) {
+  const geometry = new THREE.TetrahedronGeometry(1, 0);
+  const material = new THREE.MeshNormalMaterial({ flatShading: true });
+  const pyramid = new THREE.Mesh(geometry, material);
+  pyramid.position.x = (Math.random() - 0.5) * 10;
+  pyramid.position.y = (Math.random() - 0.5) * 10;
+  pyramid.position.z = (Math.random() - 0.5) * 10;
+  scene.add(pyramid);
+  pyramids.push(pyramid);
+
+  // Velocidad aleatoria inicial
+  velocities.push({
+    x: (Math.random() - 0.5) * 0.1,
+    y: (Math.random() - 0.5) * 0.1,
+    z: (Math.random() - 0.5) * 0.1
+  });
+}
+
+camera.position.z = 15;
+
+// Función para detectar colisión contra los bordes y rebotar
+function bounce(pyramid, velocity) {
+  const limit = 7;
+  ['x', 'y', 'z'].forEach(axis => {
+    if (pyramid.position[axis] > limit || pyramid.position[axis] < -limit) {
+      velocity[axis] *= -1;
+    }
+  });
+}
+
+// Animación
+function animate() {
+  requestAnimationFrame(animate);
+
+  for (let i = 0; i < pyramids.length; i++) {
+    const p = pyramids[i];
+    const v = velocities[i];
+
+    // Movimiento
+    p.position.x += v.x;
+    p.position.y += v.y;
+    p.position.z += v.z;
+
+    bounce(p, v);
+
+    // Rotación continua
+    p.rotation.x += 0.01;
+    p.rotation.y += 0.01;
+  }
+
+  // Ver si están cerca y "fusionarlas"
+  for (let i = 0; i < pyramids.length; i++) {
+    for (let j = i+1; j < pyramids.length; j++) {
+      const pi = pyramids[i];
+      const pj = pyramids[j];
+      const distance = pi.position.distanceTo(pj.position);
+
+      if (distance < 2.5) {
+        // Fusion lenta: acercarlas y rotar más despacio
+        pi.position.lerp(pj.position, 0.01);
+        pj.position.lerp(pi.position, 0.01);
+        pi.rotation.x += 0.001;
+        pj.rotation.x += 0.001;
+
+        // Fractal: aumentar escala suavemente
+        pi.scale.lerp(new THREE.Vector3(1.5,1.5,1.5), 0.01);
+        pj.scale.lerp(new THREE.Vector3(1.5,1.5,1.5), 0.01);
+      } else {
+        // Vuelven a su tamaño normal
+        pi.scale.lerp(new THREE.Vector3(1,1,1), 0.01);
+        pj.scale.lerp(new THREE.Vector3(1,1,1), 0.01);
+      }
+    }
+  }
+
+  renderer.render(scene, camera);
+}
+
+animate();
+
+// Ajustar tamaño al cambiar de ventana
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+  </script>
+</body>
+</html>
